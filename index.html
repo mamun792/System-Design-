@@ -1,0 +1,1734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MVE System Design — Complete Guide</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --bg2: #111118;
+    --bg3: #1a1a24;
+    --border: #2a2a3a;
+    --accent: #00d4ff;
+    --accent2: #7c3aed;
+    --accent3: #10b981;
+    --accent4: #f59e0b;
+    --accent5: #ef4444;
+    --text: #e2e8f0;
+    --text2: #94a3b8;
+    --text3: #64748b;
+    --code-bg: #0d1117;
+    --sidebar-w: 280px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    display: flex;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Sidebar */
+  #sidebar {
+    width: var(--sidebar-w);
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    overflow-y: auto;
+    z-index: 100;
+    transition: transform 0.3s ease;
+  }
+
+  #sidebar::-webkit-scrollbar { width: 4px; }
+  #sidebar::-webkit-scrollbar-track { background: transparent; }
+  #sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .sidebar-header {
+    padding: 24px 20px;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    background: var(--bg2);
+    z-index: 10;
+  }
+
+  .sidebar-logo {
+    font-size: 18px;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: -0.5px;
+  }
+
+  .sidebar-sub {
+    font-size: 11px;
+    color: var(--text3);
+    margin-top: 4px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .sidebar-nav { padding: 12px 0; }
+
+  .nav-section {
+    padding: 8px 20px 4px;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 20px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border-left: 2px solid transparent;
+    font-size: 13px;
+    color: var(--text2);
+    font-weight: 500;
+  }
+
+  .nav-item:hover {
+    background: var(--bg3);
+    color: var(--text);
+    border-left-color: var(--accent);
+  }
+
+  .nav-item.active {
+    background: rgba(0, 212, 255, 0.08);
+    color: var(--accent);
+    border-left-color: var(--accent);
+  }
+
+  .nav-badge {
+    margin-left: auto;
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+  }
+
+  .badge-done { background: rgba(16,185,129,0.15); color: var(--accent3); }
+  .badge-key { background: rgba(245,158,11,0.15); color: var(--accent4); }
+
+  /* Main content */
+  #main {
+    margin-left: var(--sidebar-w);
+    flex: 1;
+    padding: 0;
+  }
+
+  /* Hero */
+  .hero {
+    background: linear-gradient(135deg, var(--bg2) 0%, var(--bg3) 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 60px 60px 50px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -100px; right: -100px;
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(0,212,255,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .hero::after {
+    content: '';
+    position: absolute;
+    bottom: -80px; left: 200px;
+    width: 300px; height: 300px;
+    background: radial-gradient(circle, rgba(124,58,237,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .hero-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(0,212,255,0.1);
+    border: 1px solid rgba(0,212,255,0.2);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 12px;
+    color: var(--accent);
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 20px;
+  }
+
+  .hero-tag::before {
+    content: '';
+    width: 6px; height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .hero h1 {
+    font-size: 42px;
+    font-weight: 800;
+    letter-spacing: -1.5px;
+    line-height: 1.1;
+    margin-bottom: 16px;
+  }
+
+  .hero h1 span {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .hero-desc {
+    font-size: 16px;
+    color: var(--text2);
+    max-width: 600px;
+    line-height: 1.7;
+    margin-bottom: 32px;
+  }
+
+  .hero-stats {
+    display: flex;
+    gap: 32px;
+  }
+
+  .stat {
+    text-align: center;
+  }
+
+  .stat-num {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--accent);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .stat-label {
+    font-size: 12px;
+    color: var(--text3);
+    margin-top: 2px;
+  }
+
+  /* Sections */
+  .section {
+    display: none;
+    padding: 50px 60px;
+    animation: fadeIn 0.3s ease;
+  }
+
+  .section.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .section-title {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    margin-bottom: 8px;
+  }
+
+  .section-title span {
+    color: var(--accent);
+  }
+
+  .section-subtitle {
+    color: var(--text2);
+    font-size: 15px;
+    margin-bottom: 40px;
+    line-height: 1.6;
+  }
+
+  /* Cards */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px;
+    margin-bottom: 24px;
+    transition: border-color 0.2s;
+  }
+
+  .card:hover { border-color: rgba(0,212,255,0.3); }
+
+  .card-title {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .card-icon {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+  }
+
+  .icon-blue { background: rgba(0,212,255,0.1); }
+  .icon-purple { background: rgba(124,58,237,0.1); }
+  .icon-green { background: rgba(16,185,129,0.1); }
+  .icon-yellow { background: rgba(245,158,11,0.1); }
+  .icon-red { background: rgba(239,68,68,0.1); }
+
+  /* Code blocks */
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 24px;
+    overflow-x: auto;
+    margin: 16px 0;
+    position: relative;
+  }
+
+  pre::before {
+    content: attr(data-label);
+    position: absolute;
+    top: 10px; right: 14px;
+    font-size: 10px;
+    color: var(--text3);
+    font-family: 'JetBrains Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    line-height: 1.8;
+    color: var(--text);
+  }
+
+  .c-comment { color: #6b7a90; }
+  .c-accent { color: var(--accent); }
+  .c-green { color: var(--accent3); }
+  .c-yellow { color: var(--accent4); }
+  .c-red { color: var(--accent5); }
+  .c-purple { color: #a78bfa; }
+
+  /* Grid */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+
+  .grid-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 20px;
+  }
+
+  /* Table */
+  .table-wrap {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 16px 0;
+  }
+
+  table { width: 100%; border-collapse: collapse; }
+
+  th {
+    background: var(--bg3);
+    padding: 12px 16px;
+    text-align: left;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  td {
+    padding: 12px 16px;
+    font-size: 13px;
+    border-top: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  tr:hover td { background: var(--bg3); }
+
+  /* Alert boxes */
+  .alert {
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin: 16px 0;
+    font-size: 14px;
+    line-height: 1.6;
+    border-left: 3px solid;
+  }
+
+  .alert-blue {
+    background: rgba(0,212,255,0.05);
+    border-color: var(--accent);
+    color: var(--text);
+  }
+
+  .alert-green {
+    background: rgba(16,185,129,0.05);
+    border-color: var(--accent3);
+    color: var(--text);
+  }
+
+  .alert-yellow {
+    background: rgba(245,158,11,0.05);
+    border-color: var(--accent4);
+    color: var(--text);
+  }
+
+  .alert-red {
+    background: rgba(239,68,68,0.05);
+    border-color: var(--accent5);
+    color: var(--text);
+  }
+
+  .alert strong { display: block; margin-bottom: 4px; font-size: 13px; }
+
+  /* Tags */
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: 'JetBrains Mono', monospace;
+    margin: 2px;
+  }
+
+  .tag-blue { background: rgba(0,212,255,0.1); color: var(--accent); }
+  .tag-green { background: rgba(16,185,129,0.1); color: var(--accent3); }
+  .tag-yellow { background: rgba(245,158,11,0.1); color: var(--accent4); }
+  .tag-red { background: rgba(239,68,68,0.1); color: var(--accent5); }
+  .tag-purple { background: rgba(124,58,237,0.1); color: #a78bfa; }
+
+  /* Flow diagram */
+  .flow {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    padding: 20px;
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin: 16px 0;
+  }
+
+  .flow-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 0;
+  }
+
+  .flow-box {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-size: 13px;
+    font-family: 'JetBrains Mono', monospace;
+    white-space: nowrap;
+  }
+
+  .flow-box.highlight {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(0,212,255,0.05);
+  }
+
+  .flow-arrow {
+    color: var(--text3);
+    font-size: 18px;
+    margin: -4px 0;
+    padding-left: 24px;
+  }
+
+  .flow-note {
+    font-size: 12px;
+    color: var(--text3);
+    font-family: 'JetBrains Mono', monospace;
+    margin-left: 8px;
+  }
+
+  /* Practice section */
+  .practice-box {
+    background: linear-gradient(135deg, rgba(124,58,237,0.1), rgba(0,212,255,0.05));
+    border: 1px solid rgba(124,58,237,0.3);
+    border-radius: 12px;
+    padding: 28px;
+    margin-top: 32px;
+  }
+
+  .practice-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #a78bfa;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .practice-q {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin: 10px 0;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .practice-q strong {
+    color: var(--accent4);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+  }
+
+  /* Chapter progress */
+  .progress-bar {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-top: 8px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 2px;
+    transition: width 0.5s ease;
+  }
+
+  /* Mobile toggle */
+  .mobile-toggle {
+    display: none;
+    position: fixed;
+    top: 16px; left: 16px;
+    z-index: 200;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    cursor: pointer;
+    color: var(--text);
+    font-size: 18px;
+  }
+
+  @media (max-width: 768px) {
+    .mobile-toggle { display: block; }
+    #sidebar { transform: translateX(-100%); }
+    #sidebar.open { transform: translateX(0); }
+    #main { margin-left: 0; }
+    .hero, .section { padding: 40px 24px; }
+    .hero h1 { font-size: 28px; }
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .hero-stats { gap: 20px; }
+  }
+
+  h2 { font-size: 20px; font-weight: 700; margin: 28px 0 12px; color: var(--text); }
+  h3 { font-size: 16px; font-weight: 700; margin: 20px 0 10px; color: var(--text2); }
+  p { font-size: 14px; line-height: 1.8; color: var(--text2); margin-bottom: 12px; }
+  ul, ol { padding-left: 20px; margin-bottom: 12px; }
+  li { font-size: 14px; line-height: 1.8; color: var(--text2); }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 32px 0;
+  }
+
+  .chapter-nav {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 48px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+  }
+
+  .chapter-nav-btn {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 20px;
+    cursor: pointer;
+    color: var(--text2);
+    font-size: 13px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .chapter-nav-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .chapter-nav-btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+</style>
+</head>
+<body>
+
+<button class="mobile-toggle" onclick="toggleSidebar()">☰</button>
+
+<!-- Sidebar -->
+<nav id="sidebar">
+  <div class="sidebar-header">
+    <div class="sidebar-logo">MVE System Design</div>
+    <div class="sidebar-sub">Alex Xu Vol.1 — Complete Guide</div>
+    <div class="progress-bar" style="margin-top: 12px;">
+      <div class="progress-fill" style="width: 100%;"></div>
+    </div>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-section">Overview</div>
+    <div class="nav-item active" onclick="showSection('home')">🏠 Introduction</div>
+    <div class="nav-item" onclick="showSection('numbers')">🔢 Key Numbers</div>
+
+    <div class="nav-section">Chapters</div>
+    <div class="nav-item" onclick="showSection('ch1')">Ch.1 Scale From Zero <span class="nav-badge badge-done">✓</span></div>
+    <div class="nav-item" onclick="showSection('ch2')">Ch.2 Estimation <span class="nav-badge badge-key">⭐</span></div>
+    <div class="nav-item" onclick="showSection('ch3')">Ch.3 Design Framework</div>
+    <div class="nav-item" onclick="showSection('ch4')">Ch.4 Rate Limiter</div>
+    <div class="nav-item" onclick="showSection('ch5')">Ch.5 Consistent Hashing</div>
+    <div class="nav-item" onclick="showSection('ch6')">Ch.6 Key-Value Store</div>
+    <div class="nav-item" onclick="showSection('ch7')">Ch.7 Unique ID Generator</div>
+    <div class="nav-item" onclick="showSection('ch8')">Ch.8 URL Shortener</div>
+    <div class="nav-item" onclick="showSection('ch9')">Ch.9 Web Crawler</div>
+    <div class="nav-item" onclick="showSection('ch10')">Ch.10 Notification System</div>
+    <div class="nav-item" onclick="showSection('ch11')">Ch.11 News Feed</div>
+    <div class="nav-item" onclick="showSection('ch12')">Ch.12 Chat System</div>
+    <div class="nav-item" onclick="showSection('ch13')">Ch.13 Search Autocomplete</div>
+    <div class="nav-item" onclick="showSection('ch14')">Ch.14 Video Streaming</div>
+    <div class="nav-item" onclick="showSection('ch15')">Ch.15 Cloud Storage</div>
+
+    <div class="nav-section">MVE Design</div>
+    <div class="nav-item" onclick="showSection('mve')">🏗️ Full MVE Design <span class="nav-badge badge-key">⭐</span></div>
+  </div>
+</nav>
+
+<!-- Main Content -->
+<main id="main">
+
+  <!-- Hero -->
+  <div class="hero" id="hero-home">
+    <div class="hero-tag">System Design Complete Guide</div>
+    <h1>MVE <span>System Design</span><br>Masterclass</h1>
+    <p class="hero-desc">Alex Xu Vol.1 এর সব 15 Chapter — Theory, Real Examples, আর MVE দিয়ে Practice। বাংলায় শেখো, Engineer এর মতো ভাবো।</p>
+    <div class="hero-stats">
+      <div class="stat">
+        <div class="stat-num">15</div>
+        <div class="stat-label">Chapters</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">50+</div>
+        <div class="stat-label">Examples</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">MVE</div>
+        <div class="stat-label">Real Project</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Home Section -->
+  <div class="section active" id="home">
+    <div class="section-title">📖 শেখার <span>Journey</span></div>
+    <p class="section-subtitle">তুমি যা শিখেছো — একনজরে।</p>
+
+    <div class="grid-3">
+      <div class="card">
+        <div class="card-title"><div class="card-icon icon-blue">📐</div>Estimation</div>
+        <p>RPS, Storage, Memory, Server — সব calculate করতে পারো। Back-of-envelope thinking।</p>
+        <div style="margin-top: 12px;"><span class="tag tag-blue">Ch.2</span><span class="tag tag-green">Core Skill</span></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><div class="card-icon icon-purple">🏗️</div>Design Framework</div>
+        <p>Requirements → Estimation → HLD → Deep Dive। যেকোনো system design এ এই flow।</p>
+        <div style="margin-top: 12px;"><span class="tag tag-blue">Ch.3</span><span class="tag tag-yellow">Interview</span></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><div class="card-icon icon-green">⚡</div>Bottleneck</div>
+        <p>DB-ই সবচেয়ে slow। Index, Cache, Replica — এই order এ fix করো।</p>
+        <div style="margin-top: 12px;"><span class="tag tag-blue">Ch.1</span><span class="tag tag-red">Critical</span></div>
+      </div>
+    </div>
+
+    <div class="alert alert-blue">
+      <strong>💡 Core Rule</strong>
+      যেকোনো system slow হলে → DB check করো আগে। ৯৯% case এ সেখানেই problem।
+    </div>
+
+    <h2>All Chapters Overview</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Chapter</th><th>Topic</th><th>Key Concept</th><th>MVE Use</th></tr></thead>
+        <tbody>
+          <tr><td><span class="c-accent">Ch.1</span></td><td>Scale From Zero</td><td>Single → Distributed</td><td>Launch plan</td></tr>
+          <tr><td><span class="c-accent">Ch.2</span></td><td>Estimation</td><td>RPS, Storage, Server</td><td>10K → 20K users</td></tr>
+          <tr><td><span class="c-accent">Ch.3</span></td><td>Design Framework</td><td>4-step approach</td><td>Interview prep</td></tr>
+          <tr><td><span class="c-accent">Ch.4</span></td><td>Rate Limiter</td><td>Token Bucket</td><td>API protection</td></tr>
+          <tr><td><span class="c-accent">Ch.5</span></td><td>Consistent Hashing</td><td>Ring + Virtual Nodes</td><td>Redis Cluster</td></tr>
+          <tr><td><span class="c-accent">Ch.6</span></td><td>Key-Value Store</td><td>CAP Theorem</td><td>Cart, Session</td></tr>
+          <tr><td><span class="c-accent">Ch.7</span></td><td>Unique ID</td><td>Snowflake</td><td>Order ID</td></tr>
+          <tr><td><span class="c-accent">Ch.8</span></td><td>URL Shortener</td><td>Base62</td><td>Campaign links</td></tr>
+          <tr><td><span class="c-accent">Ch.9</span></td><td>Web Crawler</td><td>BFS + Bloom Filter</td><td>Price tracking</td></tr>
+          <tr><td><span class="c-accent">Ch.10</span></td><td>Notification</td><td>Queue + Retry</td><td>Order alerts</td></tr>
+          <tr><td><span class="c-accent">Ch.11</span></td><td>News Feed</td><td>Fan-out Push/Pull</td><td>Vendor feed</td></tr>
+          <tr><td><span class="c-accent">Ch.12</span></td><td>Chat System</td><td>WebSocket</td><td>Customer-Vendor</td></tr>
+          <tr><td><span class="c-accent">Ch.13</span></td><td>Autocomplete</td><td>Trie + Redis</td><td>Search</td></tr>
+          <tr><td><span class="c-accent">Ch.14</span></td><td>Video Streaming</td><td>HLS + CDN</td><td>Product demos</td></tr>
+          <tr><td><span class="c-accent">Ch.15</span></td><td>Cloud Storage</td><td>Deduplication</td><td>Vendor files</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Key Numbers -->
+  <div class="section" id="numbers">
+    <div class="section-title">🔢 Key <span>Numbers</span></div>
+    <p class="section-subtitle">এই numbers মাথায় গেঁথে নাও। System design এ সবসময় কাজে আসবে।</p>
+
+    <h2>Latency Numbers</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Operation</th><th>Time</th><th>Context</th></tr></thead>
+        <tbody>
+          <tr><td>CPU calculation</td><td><span class="c-green">~0.0000001ms</span></td><td>Instant</td></tr>
+          <tr><td>RAM read</td><td><span class="c-green">~0.0001ms</span></td><td>Very fast</td></tr>
+          <tr><td>Redis / Cache hit</td><td><span class="c-green">0.5 - 1ms</span></td><td>Fast ✅</td></tr>
+          <tr><td>Same datacenter</td><td><span class="c-green">0.5ms</span></td><td>Fast ✅</td></tr>
+          <tr><td>MySQL (indexed)</td><td><span class="c-yellow">1 - 5ms</span></td><td>Good ✅</td></tr>
+          <tr><td>MySQL (no index)</td><td><span class="c-red">100 - 500ms</span></td><td>Slow ❌</td></tr>
+          <tr><td>SSD read</td><td><span class="c-yellow">0.1ms</span></td><td>Fast</td></tr>
+          <tr><td>HDD seek</td><td><span class="c-red">10ms</span></td><td>Slow</td></tr>
+          <tr><td>BD → Singapore</td><td><span class="c-yellow">30ms</span></td><td>CDN দিয়ে</td></tr>
+          <tr><td>BD → Germany</td><td><span class="c-red">200ms</span></td><td>Avoid ❌</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Component Capacity</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Component</th><th>Capacity</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>Nginx</td><td><span class="c-green">~50,000 req/sec</span></td><td>Load balancer</td></tr>
+          <tr><td>Laravel (no cache)</td><td><span class="c-yellow">200-500 req/sec</span></td><td>Optimize করো</td></tr>
+          <tr><td>Laravel (with cache)</td><td><span class="c-green">2,000-5,000 req/sec</span></td><td>Redis দাও ✅</td></tr>
+          <tr><td>MySQL (simple query)</td><td><span class="c-yellow">1,000-5,000 qps</span></td><td>Index দাও</td></tr>
+          <tr><td>MySQL (complex join)</td><td><span class="c-red">100-500 qps</span></td><td>Optimize করো</td></tr>
+          <tr><td>Redis</td><td><span class="c-green">~100,000 ops/sec</span></td><td>Beast ✅</td></tr>
+          <tr><td>RabbitMQ/Queue</td><td><span class="c-green">~50,000 msg/sec</span></td><td>Async jobs</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Availability (Uptime)</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>SLA</th><th>Downtime/Year</th><th>Use For</th></tr></thead>
+        <tbody>
+          <tr><td>99%</td><td><span class="c-red">3.65 days</span></td><td>Admin panel</td></tr>
+          <tr><td>99.9%</td><td><span class="c-yellow">8.7 hours</span></td><td>Product browse</td></tr>
+          <tr><td>99.99%</td><td><span class="c-green">52 minutes</span></td><td>Payment system ✅</td></tr>
+          <tr><td>99.999%</td><td><span class="c-green">5 minutes</span></td><td>Banking</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Chapter 1 -->
+  <div class="section" id="ch1">
+    <div class="section-title">Ch.1 — <span>Scale From Zero</span></div>
+    <p class="section-subtitle">১ জন user থেকে ১০ লাখ user পর্যন্ত — system কীভাবে বদলায়।</p>
+
+    <div class="alert alert-blue">
+      <strong>💡 Core Lesson</strong>
+      Simple দিয়ে শুরু করো। Bottleneck দেখলে তখন fix করো। DB আলাদা করা সবার আগে।
+    </div>
+
+    <h2>Scaling Stages</h2>
+
+    <div class="card">
+      <div class="card-title"><div class="card-icon icon-green">1️⃣</div>Stage 1 — Single Server (0 - 1,000 user)</div>
+      <pre data-label="architecture"><code>┌─────────────────────────────────────┐
+│           Single Server             │
+│  Nginx → Laravel → MySQL → Redis    │
+│  RAM: 4GB, CPU: 2 Core, $20/month  │
+└─────────────────────────────────────┘
+
+<span class="c-green">✅ সস্তা, সহজ, debug সহজ</span>
+<span class="c-red">❌ Server মরলে সব মরে (SPOF)</span></code></pre>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><div class="card-icon icon-blue">2️⃣</div>Stage 2 — DB Separated (1K - 10K user)</div>
+      <pre data-label="architecture"><code>┌──────────────┐         ┌──────────────┐
+│  App Server  │ ──────► │  DB Server   │
+│  Nginx       │         │  MySQL       │
+│  Laravel     │         │  Fast RAM    │
+│  Redis       │         │  Fast SSD    │
+│  $40/month   │         │  $60/month   │
+└──────────────┘         └──────────────┘
+
+<span class="c-green">✅ App আর DB আলাদা resource পায়</span>
+<span class="c-yellow">⚡ First step হিসেবে সবসময় এটা করো</span></code></pre>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><div class="card-icon icon-yellow">3️⃣</div>Stage 3 — Cache Added (10K - 50K user)</div>
+      <pre data-label="cache-flow"><code>Request আসলো
+    ↓
+Redis Check → <span class="c-green">Hit?  → 1ms → Response ✅</span>
+    ↓ Miss
+MySQL Query → <span class="c-yellow">150ms → Cache তে রাখো → Response</span>
+
+<span class="c-green">10,000 req → ১টা DB query + ৯,৯৯৯টা Redis hit</span></code></pre>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><div class="card-icon icon-purple">4️⃣</div>Stage 4 — Read Replica (50K - 100K user)</div>
+      <pre data-label="replica"><code>Read (80%):              Write (20%):
+→ Product browse    →   → Order place
+→ Search            →   → Payment
+→ Dashboard         →   → Stock update
+        ↓                       ↓
+   Replica DB              Primary DB
+   (Read only)             (Write only)
+
+<span class="c-green">Primary এর চাপ ৮০% কমে গেলো! ✅</span></code></pre>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><div class="card-icon icon-red">5️⃣</div>Stage 5 — Load Balancer (100K+ user)</div>
+      <pre data-label="load-balancer"><code>Users → Load Balancer (Nginx)
+              ↓
+    ┌─────────┼─────────┐
+    ▼         ▼         ▼
+ Server 1  Server 2  Server 3
+ (Laravel) (Laravel) (Laravel)
+    └─────────┼─────────┘
+              ↓
+         Redis (Session)
+              ↓
+         Primary DB → Replica DB
+
+<span class="c-yellow">⚠️ Session → Redis এ রাখো (সব server share করবে)</span></code></pre>
+    </div>
+
+    <div class="practice-box">
+      <div class="practice-title">🎯 Practice — MVE Launch Plan</div>
+      <div class="practice-q"><strong>Q1.</strong> MVE এখন Stage কতে আছে?</div>
+      <div class="practice-q"><strong>Q2.</strong> ১,০০০ user হলে কোন Stage এ যাবে? কী করতে হবে?</div>
+      <div class="practice-q"><strong>Q3.</strong> Read Replica কখন দরকার হবে?</div>
+      <div class="practice-q"><strong>Answer:</strong> Stage 1 → DB separate (Stage 2) → Redis cache (Stage 3) → Read Replica 50K+ এ</div>
+    </div>
+  </div>
+
+  <!-- Chapter 2 -->
+  <div class="section" id="ch2">
+    <div class="section-title">Ch.2 — <span>Back-of-Envelope Estimation</span></div>
+    <p class="section-subtitle">যেকোনো system এর scale বুঝতে — numbers দিয়ে ভাবো।</p>
+
+    <div class="alert alert-yellow">
+      <strong>⭐ Most Important Chapter</strong>
+      এই skill টা interview তে এবং real work এ সবচেয়ে বেশি কাজে আসে।
+    </div>
+
+    <h2>৫ Step Framework</h2>
+    <pre data-label="framework"><code>Step 1: <span class="c-accent">Assumption</span> → কত user, কী করে, কতক্ষণ
+Step 2: <span class="c-accent">Traffic</span>    → RPS কত (peak)
+Step 3: <span class="c-accent">Storage</span>   → Daily/Yearly কত data
+Step 4: <span class="c-accent">Memory</span>    → Cache কত লাগবে
+Step 5: <span class="c-accent">Server</span>    → কতটা server লাগবে</code></pre>
+
+    <h2>RPS Formula</h2>
+    <pre data-label="formula"><code><span class="c-green">RPS = (Active Users × Actions per minute) / 60</span>
+
+MVE Example:
+DAU = 10,000
+Peak active = 20% = 2,000 জন
+Actions per minute = 5
+
+Peak RPS = (2,000 × 5) / 60 = <span class="c-yellow">~167 req/sec</span></code></pre>
+
+    <h2>MVE Flash Sale Example</h2>
+    <pre data-label="estimation"><code>50,000 user notify হলো।
+
+Step 1: আসবে = 50,000 × 0.20 = <span class="c-green">10,000 জন</span>
+Step 2: প্রথম 3 min এ = 10,000 × 0.60 = <span class="c-green">6,000 জন</span>
+Step 3: 3 min = 180 seconds
+Step 4: প্রতিজন 8 request করবে
+
+Peak RPS = (6,000 × 8) / 180 = <span class="c-yellow">267 req/sec</span>
+
+Server needed = 267 / 500 = 0.53
+Real world = <span class="c-green">2টা রাখো (redundancy)</span></code></pre>
+
+    <div class="practice-box">
+      <div class="practice-title">🎯 Practice — MVE Estimation</div>
+      <div class="practice-q"><strong>Scenario:</strong> MVE তে Eid Sale। 1 lakh user notify। 25% আসবে। প্রথম 5 মিনিটে 70%। প্রতিজন 6 request।</div>
+      <div class="practice-q"><strong>Q1.</strong> মোট কতজন আসবে?</div>
+      <div class="practice-q"><strong>Q2.</strong> প্রথম 5 মিনিটে কতজন?</div>
+      <div class="practice-q"><strong>Q3.</strong> Peak RPS কত?</div>
+      <div class="practice-q"><strong>Answer:</strong> 25,000 → 17,500 → (17,500×6)/300 = 350 RPS → 2 server</div>
+    </div>
+  </div>
+
+  <!-- Chapter 3 -->
+  <div class="section" id="ch3">
+    <div class="section-title">Ch.3 — <span>Design Framework</span></div>
+    <p class="section-subtitle">যেকোনো system design question এ এই 4-step approach follow করো।</p>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title"><div class="card-icon icon-blue">📋</div>Step 1: Requirements (5 min)</div>
+        <p><strong>Functional:</strong> System কী করবে?</p>
+        <pre><code>User কারা? → Customer, Vendor, Admin
+কী করতে পারবে? → Browse, Order, Pay
+Payment কীভাবে? → bKash, Nagad</code></pre>
+        <p><strong>Non-Functional:</strong> System কেমন হবে?</p>
+        <pre><code>User কত? → 10K DAU
+Availability? → 99.9%
+Latency? → 200ms এর মধ্যে</code></pre>
+      </div>
+      <div class="card">
+        <div class="card-title"><div class="card-icon icon-purple">📐</div>Step 2: Estimation (5 min)</div>
+        <pre><code>Traffic → RPS কত?
+Storage → Daily কত data?
+Memory  → Cache কত?
+Server  → কতটা লাগবে?
+
+(Chapter 2 এর framework use করো)</code></pre>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title"><div class="card-icon icon-green">🏗️</div>Step 3: High Level Design (15 min)</div>
+        <pre><code>Simple থেকে শুরু করো:
+Client → API → Service → DB
+
+তারপর detail যোগ করো:
+Client → LB → API → Cache → DB
+                 ↓
+               Queue → Workers</code></pre>
+      </div>
+      <div class="card">
+        <div class="card-title"><div class="card-icon icon-yellow">🔍</div>Step 4: Deep Dive (10 min)</div>
+        <pre><code>"সবচেয়ে tricky part কোনটা?"
+
+MVE তে:
+→ Stock Race Condition
+→ Payment + Order atomicity
+→ Search performance
+→ Notification delivery</code></pre>
+      </div>
+    </div>
+
+    <div class="alert alert-green">
+      <strong>💡 Trade-off — সবসময় এটা বলো</strong>
+      Consistency vs Availability: Stock = Consistency, Browse = Availability।
+      SQL vs NoSQL: Order/Payment = SQL, Product catalog = NoSQL চলে।
+    </div>
+
+    <div class="practice-box">
+      <div class="practice-title">🎯 Practice — Notification System Design</div>
+      <div class="practice-q"><strong>Q1.</strong> Requirements — Vendor কখন notify হবে?</div>
+      <div class="practice-q"><strong>Q2.</strong> Estimation — Daily কত notification?</div>
+      <div class="practice-q"><strong>Q3.</strong> Design — Flow কেমন হবে?</div>
+      <div class="practice-q"><strong>Q4.</strong> Tricky — Worker মরলে কী হবে?</div>
+      <div class="practice-q"><strong>Answer:</strong> Order/Approve/Payout → 257/day → Queue→Worker→Email/SMS → Acknowledgement + Idempotency</div>
+    </div>
+  </div>
+
+  <!-- Chapter 4 -->
+  <div class="section" id="ch4">
+    <div class="section-title">Ch.4 — <span>Rate Limiter</span></div>
+    <p class="section-subtitle">DDoS, Brute force আটকাও। API কে protect করো।</p>
+
+    <div class="alert alert-red">
+      <strong>🛡️ কেন দরকার?</strong>
+      কেউ 1 সেকেন্ডে 10,000 request পাঠালে server down। Rate Limiter এটা আটকায়।
+    </div>
+
+    <h2>4 Algorithms</h2>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title"><div class="card-icon icon-blue">1️⃣</div>Fixed Window Counter</div>
+        <pre><code>Rule: 5 req/minute
+
+00:00-01:00: req1,2,3,4,5 ✅
+req6 → ❌ blocked
+
+<span class="c-red">Problem: Window boundary bypass</span>
+00:59 তে 5 + 01:01 তে 5 = 2 sec এ 10!</code></pre>
+      </div>
+      <div class="card">
+        <div class="card-title"><div class="card-icon icon-green">⭐ Token Bucket (Best)</div></div>
+        <pre><code>Bucket = 10 token (max)
+প্রতি sec = 2 token refill
+প্রতি request = 1 token নেয়
+
+req 1-10 → ✅ token আছে
+req 11  → ❌ bucket empty!
+1 sec পরে → 2 token → req ✅
+
+<span class="c-green">AWS, Stripe এটাই use করে</span></code></pre>
+      </div>
+    </div>
+
+    <h2>MVE Rate Limit Rules</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Endpoint</th><th>Limit</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td>/api/login</td><td><span class="c-red">5/minute</span></td><td>Brute force prevent</td></tr>
+          <tr><td>/api/otp</td><td><span class="c-red">3/5 minutes</span></td><td>OTP abuse prevent</td></tr>
+          <tr><td>/api/products</td><td><span class="c-yellow">100/minute</span></td><td>Browse ok</td></tr>
+          <tr><td>/api/orders</td><td><span class="c-yellow">10/minute</span></td><td>Order throttle</td></tr>
+          <tr><td>/api/search</td><td><span class="c-yellow">30/minute</span></td><td>Search limit</td></tr>
+          <tr><td>/api/admin/*</td><td><span class="c-green">1000/minute</span></td><td>Admin needs more</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Redis Key Format</h2>
+    <pre data-label="redis-key"><code><span class="c-green">"rate_limit:{user_id}:{endpoint}:{window}"</span>
+
+Example:
+"rate_limit:vendor_5:product_add:2024-01-01"
+→ Vendor 5, product add, আজকের date
+
+<span class="c-yellow">প্রতিদিন নতুন key = automatic reset ✅</span>
+<span class="c-yellow">Redis INCR = atomic (race condition নেই) ✅</span></code></pre>
+
+    <div class="practice-box">
+      <div class="practice-title">🎯 Practice — Vendor Product Rate Limit</div>
+      <div class="practice-q"><strong>Scenario:</strong> Vendor দিনে max 100 product add করতে পারবে।</div>
+      <div class="practice-q"><strong>Answer:</strong> Token Bucket, 100 token/day, Key: "rate_limit:vendor_5:product_add:2024-01-01", Exceed → 429 "Daily limit reached, contact admin"</div>
+    </div>
+  </div>
+
+  <!-- Chapter 5 -->
+  <div class="section" id="ch5">
+    <div class="section-title">Ch.5 — <span>Consistent Hashing</span></div>
+    <p class="section-subtitle">Server বাড়ালে বা কমালে minimum disruption। Cache intact রাখো।</p>
+
+    <div class="alert alert-red">
+      <strong>❌ Simple Modulo Problem</strong>
+      request % 3 → Server 2 মরলে → সব mapping বদলে যায় → সব cache miss → DB তে বিশাল চাপ!
+    </div>
+
+    <h2>Consistent Hashing — Ring</h2>
+    <pre data-label="ring"><code>         0/360
+           │
+  Node3 ───┼─── Node1
+  (270)    │    (90)
+           │
+         Node2
+         (180)
+
+Request Hash 45  → Clockwise → Node1 (90) ✅
+Request Hash 100 → Clockwise → Node2 (180) ✅
+Request Hash 200 → Clockwise → Node3 (270) ✅
+
+<span class="c-yellow">Node2 মরলে:</span>
+Request Hash 100 → Clockwise → <span class="c-green">Node3 (270) ✅</span>
+Node1 এর সব cache <span class="c-green">intact থাকে ✅</span></code></pre>
+
+    <h2>Virtual Nodes — Even Load</h2>
+    <pre data-label="virtual-nodes"><code>Normal: Node1 at 90 → Load uneven হতে পারে
+
+Virtual Nodes:
+Node1 → position 30, 90, 150, 210
+Node2 → position 60, 120, 180, 240
+Node3 → position 45, 135, 225, 315
+
+<span class="c-green">Ring এ সব জায়গায় সব server → Even load ✅</span></code></pre>
+
+    <div class="practice-box">
+      <div class="practice-title">🎯 Practice — Redis Cache Cluster</div>
+      <div class="practice-q"><strong>Scenario:</strong> MVE তে 3 Redis node। Node 2 মরলো।</div>
+      <div class="practice-q"><strong>Q:</strong> Simple approach এ কী হতো? Consistent Hashing এ কী হবে?</div>
+      <div class="practice-q"><strong>Answer:</strong> Simple → সব cache miss, DB তে চাপ। Consistent → শুধু Node2 এর part affected। Node3 (clockwise) নেবে। Node1 intact।</div>
+    </div>
+  </div>
+
+  <!-- Chapter 6 -->
+  <div class="section" id="ch6">
+    <div class="section-title">Ch.6 — <span>Key-Value Store</span></div>
+    <p class="section-subtitle">Redis এর মতো distributed storage। CAP theorem বোঝো।</p>
+
+    <h2>CAP Theorem</h2>
+    <div class="grid-3">
+      <div class="card">
+        <div class="card-title"><div class="card-icon icon-blue">C</div>Consistency</div>
+        <p>সব node এ same data। কোনো stale data নেই।</p>
+        <span class="tag tag-blue">Order/Payment</span>
+      </div>
+      <div class="card">
+        <div class="card-title"><div class="card-icon icon-green">A</div>Availability</div>
+        <p>সবসময় response দেবে। Downtime নেই।</p>
+        <span class="tag tag-green">Product Browse</span>
+      </div>
+      <div class="card">
+        <div class="card-title"><div class="card-icon icon-yellow">P</div>Partition Tolerance</div>
+        <p>Network split হলেও চলবে।</p>
+        <span class="tag tag-yellow">Always needed</span>
+      </div>
+    </div>
+
+    <div class="alert alert-yellow">
+      <strong>Rule: তিনটার মধ্যে ২টাই পাবে।</strong>
+      MVE: Redis Cache = AP | Order DB = CP
+    </div>
+
+    <h2>MVE Cart Design</h2>
+    <pre data-label="cart-design"><code>Key   = <span class="c-green">"cart:user_13"</span>
+Value = [
+  {
+    product_id : 5,
+    name       : "Nike Shoes",
+    attribute  : {size: 42, color: "white"},
+    quantity   : 2,
+    price      : 2500  <span class="c-comment">← add করার সময়ের price</span>
+  }
+]
+TTL = 86400 <span class="c-comment">← 24 hours</span>
+
+Browse  → AP (fast, পুরনো data ok)
+Checkout → CP (real-time stock check!) ✅</code></pre>
+
+    <div class="practice-box">
+      <div class="practice-title">🎯 Two-Step Checkout</div>
+      <div class="practice-q"><strong>Problem:</strong> Cart এ add করলে, 2 ঘণ্টা পরে checkout করলো। Stock sold out!</div>
+      <div class="practice-q"><strong>Solution:</strong> Cart browse = Availability (Redis). Checkout button = Consistency (real-time DB check). Stock নেই → "Sorry, sold out!"</div>
+    </div>
+  </div>
+
+  <!-- Chapter 7 -->
+  <div class="section" id="ch7">
+    <div class="section-title">Ch.7 — <span>Unique ID Generator</span></div>
+    <p class="section-subtitle">Distributed system এ globally unique, sortable ID।</p>
+
+    <h2>Twitter Snowflake ⭐</h2>
+    <pre data-label="snowflake"><code>64 bit ID structure:
+
+┌──────────────┬─────────────┬──────────┬─────────────┐
+│  Timestamp   │  Datacenter │ Machine  │  Sequence   │
+│   41 bits    │   5 bits    │  5 bits  │   12 bits   │
+└──────────────┴─────────────┴──────────┴─────────────┘
+
+Timestamp (41 bit) → <span class="c-green">Time based = Sortable ✅</span>
+Datacenter (5 bit) → <span class="c-accent">32 datacenter</span>
+Machine    (5 bit) → <span class="c-accent">32 server per DC</span>
+Sequence   (12 bit)→ <span class="c-yellow">4096 ID/millisecond per server</span>
+
+Capacity: 4,096,000 ID/second per server 😱
+MVE Flash Sale: 267 req/sec → <span class="c-green">কোনো চিন্তাই নেই ✅</span></code></pre>
+
+    <h2>MVE ID Design</h2>
+    <pre data-label="mve-ids"><code>Order:
+  Internal  = Snowflake ID (unique, sortable)
+  Display   = <span class="c-green">ORD-2024-00001</span> (human readable)
+
+Payment Transaction:
+  Internal  = Snowflake ID
+  Display   = <span class="c-green">PAY-2024-00001</span>
+
+Clock Skew Problem:
+  Clock পিছালে → <span class="c-red">ID generate বন্ধ করো!</span>
+  Clock ঠিক হলে → আবার চালু ✅</code></pre>
+  </div>
+
+  <!-- Chapter 8 -->
+  <div class="section" id="ch8">
+    <div class="section-title">Ch.8 — <span>URL Shortener</span></div>
+    <p class="section-subtitle">Long URL → Short URL। Analytics track করো।</p>
+
+    <h2>Base62 Encoding</h2>
+    <pre data-label="base62"><code>Characters: a-z (26) + A-Z (26) + 0-9 (10) = 62
+
+7 characters → 62^7 = <span class="c-green">3.5 Trillion URLs</span>
+
+MVE Campaign:
+50 Vendor × 10 product = 500 URLs
+62^4 = 14.7 Million → <span class="c-green">যথেষ্ট ✅</span>
+
+Flow:
+Long URL → Snowflake ID → Base62 → Short Code
+"https://mve.com/products/nike..." → <span class="c-green">mve.ly/x7k2</span></code></pre>
+
+    <h2>Redirect Strategy</h2>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title"><div class="card-icon icon-red">301</div>Permanent</div>
+        <p>Browser cache করে। আর server এ আসে না। Analytics track হয় না।</p>
+        <span class="tag tag-red">Analytics নেই ❌</span>
+      </div>
+      <div class="card">
+        <div class="card-title"><div class="card-icon icon-green">302</div>Temporary ⭐</div>
+        <p>প্রতিবার server এ আসে। Analytics track করা যায়।</p>
+        <span class="tag tag-green">MVE use করো ✅</span>
+      </div>
+    </div>
+
+    <h2>Analytics Flow</h2>
+    <pre data-label="analytics"><code>User click করলো mve.ly/x7k2
+    ↓
+API Server → Track: IP, Device, Timestamp
+    ↓
+Queue তে দাও <span class="c-comment">← redirect slow হবে না</span>
+    ↓
+302 Redirect → Original URL ✅
+    ↓ (Background)
+Worker: Click count++, Country save, Device save
+    ↓
+Vendor Dashboard:
+Total: 1,234 | Bangladesh: 80% | Mobile: 70%</code></pre>
+  </div>
+
+  <!-- Chapter 9 -->
+  <div class="section" id="ch9">
+    <div class="section-title">Ch.9 — <span>Web Crawler</span></div>
+    <p class="section-subtitle">Automatically web browse করো। Price tracking, Data collection।</p>
+
+    <h2>High Level Flow</h2>
+    <pre data-label="crawler-flow"><code>Seed URLs → URL Frontier (Queue)
+                ↓
+         HTML Downloader
+                ↓
+         DNS Cache
+                ↓
+         Content Parser
+                ↓
+    Content Seen? → <span class="c-red">Yes → Discard</span>
+                ↓ No
+         Content Storage
+                ↓
+         Link Extractor
+                ↓
+    URL Seen? → <span class="c-red">Yes → Discard (Bloom Filter)</span>
+                ↓ No
+         URL Frontier (আবার Queue)</code></pre>
+
+    <h2>Politeness Rule</h2>
+    <pre data-label="politeness"><code>একটা website এ প্রতি 1 sec এ 1টা request।
+
+mve.com URLs:
+/products → 10:00:00
+/vendors  → 10:00:01
+/orders   → 10:00:02
+
+<span class="c-green">Flood হবে না, IP ban হবে না ✅</span></code></pre>
+
+    <h2>Block হলে Fix</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Problem</th><th>Solution</th></tr></thead>
+        <tbody>
+          <tr><td>Same IP detect</td><td>IP Rotate (Multiple Proxy)</td></tr>
+          <tr><td>No browser headers</td><td>User-Agent: Mozilla/5.0 Chrome/120</td></tr>
+          <tr><td>Too fast requests</td><td>Queue দিয়ে 2-5 sec delay</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="practice-box">
+      <div class="practice-title">🎯 MVE Competitor Price Tracker</div>
+      <div class="practice-q"><strong>When:</strong> রাত ২টা - ভোর ৫টা (website quiet)</div>
+      <div class="practice-q"><strong>Match:</strong> SKU দিয়ে (same across sites), না থাকলে Hash</div>
+      <div class="practice-q"><strong>Notify:</strong> Price drop → Queue → Worker → Vendor email + In-app</div>
+      <div class="practice-q"><strong>Block হলে:</strong> IP rotate + Headers + Queue delay</div>
+    </div>
+  </div>
+
+  <!-- Chapter 10 -->
+  <div class="section" id="ch10">
+    <div class="section-title">Ch.10 — <span>Notification System</span></div>
+    <p class="section-subtitle">Push, SMS, Email, In-App। Reliable delivery guarantee করো।</p>
+
+    <h2>Notification Types</h2>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title"><div class="card-icon icon-blue">📱</div>Push Notification</div>
+        <p>App বন্ধ থাকলেও আসে।</p>
+        <pre><code>MVE → FCM (Android)
+MVE → APNs (iOS)</code></pre>
+      </div>
+      <div class="card">
+        <div class="card-title"><div class="card-icon icon-green">💬</div>SMS</div>
+        <p>App ছাড়াও যায়। সবচেয়ে reliable।</p>
+        <pre><code>MVE → SSL Wireless → Phone
+Cost: ~৳0.50 per SMS</code></pre>
+      </div>
+      <div class="card">
+        <div class="card-title"><div class="card-icon icon-yellow">📧</div>Email</div>
+        <p>Detailed notification এর জন্য।</p>
+        <pre><code>MVE → SendGrid → Email
+Cost: ~$0.001 per email</code></pre>
+      </div>
+      <div class="card">
+        <div class="card-title"><div class="card-icon icon-purple">🔔</div>In-App</div>
+        <p>App এর ভেতরে Bell Icon।</p>
+        <pre><code>MVE → DB save করো
+User app খুললে → দেখাবে
+Real-time → WebSocket</code></pre>
+      </div>
+    </div>
+
+    <h2>Full Flow</h2>
+    <pre data-label="notification-flow"><code>Event (Order/Payment/Delivery)
+    ↓
+Event Publisher
+    ↓
+Message Queue (Redis/RabbitMQ)
+    ↓
+Notification Service
+    ↓
+┌───────┬───────┬────────┐
+▼       ▼       ▼        ▼
+Push   SMS    Email   In-App
+Worker Worker Worker  Worker
+▼       ▼       ▼        ▼
+FCM   SSL Wl  SendGrid  DB
+    ↓
+User ✅
+
+Retry Logic: 1min → 5min → 30min → Dead Letter Queue</code></pre>
+
+    <div class="alert alert-blue">
+      <strong>💡 Idempotency — Duplicate Prevent</strong>
+      ID: "ORDER_123_VENDOR_456" → পাঠানোর আগে check। Already sent? Skip। নতুন? Send + Save ID।
+    </div>
+  </div>
+
+  <!-- Chapter 11 -->
+  <div class="section" id="ch11">
+    <div class="section-title">Ch.11 — <span>News Feed System</span></div>
+    <p class="section-subtitle">Vendor product feed। Personalized, ranked, infinite scroll।</p>
+
+    <h2>Push vs Pull vs Hybrid</h2>
+    <div class="grid-3">
+      <div class="card">
+        <div class="card-title">Pull Model</div>
+        <pre><code>Feed দেখলে fetch।
+→ 500 vendor follow
+→ 500 DB query 😱
+→ Slow</code></pre>
+        <span class="tag tag-red">Slow ❌</span>
+      </div>
+      <div class="card">
+        <div class="card-title">Push Model</div>
+        <pre><code>Post এ push করো।
+→ 1000 follower cache
+→ Fast read ✅
+→ Celebrity vendor 😱</code></pre>
+        <span class="tag tag-yellow">Celebrity problem</span>
+      </div>
+      <div class="card">
+        <div class="card-title">Hybrid ⭐</div>
+        <pre><code>Normal vendor → Push
+Celebrity → Pull
+Best of both ✅</code></pre>
+        <span class="tag tag-green">MVE use করো ✅</span>
+      </div>
+    </div>
+
+    <h2>Ranking Score</h2>
+    <pre data-label="ranking"><code>Score = (Recency × 0.4) + (Engagement × 0.3) + (Interest × 0.3)
+
+Post A: 1 month old, 500 likes
+= (0.1×0.4) + (1.0×0.3) + (0.8×0.3) = <span class="c-yellow">0.58</span>
+
+Post B: 1 hour old, 10 likes
+= (1.0×0.4) + (0.1×0.3) + (0.8×0.3) = <span class="c-green">0.67 → উপরে ✅</span>
+
+<span class="c-accent">Recency সবচেয়ে বেশি weight!</span></code></pre>
+  </div>
+
+  <!-- Chapter 12 -->
+  <div class="section" id="ch12">
+    <div class="section-title">Ch.12 — <span>Chat System</span></div>
+    <p class="section-subtitle">Customer ↔ Vendor real-time chat। WebSocket use করো।</p>
+
+    <h2>HTTP Polling vs WebSocket</h2>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title"><div class="card-icon icon-red">❌</div>HTTP Polling</div>
+        <pre><code>Client: "নতুন message আছে?"
+Server: "না"
+Client: "নতুন message আছে?"
+Server: "না"
+...
+86,400 unnecessary req/day 😱</code></pre>
+      </div>
+      <div class="card">
+        <div class="card-title"><div class="card-icon icon-green">✅</div>WebSocket</div>
+        <pre><code>Connection OPEN (stays open!)
+↓
+Server → Client যেকোনো সময় push ✅
+↓
+Real-time! Efficient! ✅</code></pre>
+      </div>
+    </div>
+
+    <h2>Message States</h2>
+    <pre data-label="message-states"><code>Sent      ✓    → Server এ পৌঁছেছে
+Delivered ✓✓   → Device এ পৌঁছেছে
+Read      ✓✓   → User দেখেছে (Blue)
+              ↓
+User A কে notify → "Seen" দেখাবে ✅</code></pre>
+
+    <h2>File Share</h2>
+    <pre data-label="file-share"><code><span class="c-red">Wrong:</span> Image → WebSocket দিয়ে পাঠাও (block হবে!)
+
+<span class="c-green">Correct:</span>
+Step 1: Image → S3/Cloudflare upload
+Step 2: URL পাও
+Step 3: URL → WebSocket দিয়ে পাঠাও ✅
+Step 4: Receiver URL থেকে load করবে</code></pre>
+  </div>
+
+  <!-- Chapter 13 -->
+  <div class="section" id="ch13">
+    <div class="section-title">Ch.13 — <span>Search Autocomplete</span></div>
+    <p class="section-subtitle">Trie data structure। Type করলে suggestions। 50ms এর মধ্যে।</p>
+
+    <h2>Trie Structure</h2>
+    <pre data-label="trie"><code>"nike", "nike air", "nikon" store:
+
+        root
+          │
+          n
+          │
+          i
+         / \
+        k   c
+        │   │
+        e   o
+       / \   \
+    (end) a   n
+          │
+          i → r → (end)
+
+"nik" search → ni → k → সব children = suggestions!
+<span class="c-green">Common prefix share হয় → Memory efficient ✅</span></code></pre>
+
+    <h2>Cache Strategy</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Query Type</th><th>TTL</th><th>Example</th></tr></thead>
+        <tbody>
+          <tr><td>Stable queries</td><td><span class="c-green">1 hour</span></td><td>"shoes", "phone"</td></tr>
+          <tr><td>Trending queries</td><td><span class="c-yellow">10 minutes</span></td><td>"eid panjabi"</td></tr>
+          <tr><td>Viral (real-time)</td><td><span class="c-red">1-2 minutes</span></td><td>New product launch</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>MVE Search Priority</h2>
+    <pre data-label="priority"><code>"sh" লিখলে:
+
+1. 🏷️ Category → "shoes", "shirt" (most useful)
+2. 📦 Product  → "shoe rack", "shoe polish"
+3. 🏪 Vendor   → "ShoeMart"
+
+Score = Search count based popularity</code></pre>
+  </div>
+
+  <!-- Chapter 14 -->
+  <div class="section" id="ch14">
+    <div class="section-title">Ch.14 — <span>Video Streaming</span></div>
+    <p class="section-subtitle">Chunked upload, HLS streaming, CDN। Product demo videos।</p>
+
+    <h2>Upload Flow</h2>
+    <pre data-label="upload-flow"><code>Raw Video (1 GB)
+    ↓
+Chunked Upload (10 MB chunks)
+Network cut → Resume from last chunk ✅
+    ↓
+S3 Storage
+    ↓
+Queue → "Process this video"
+    ↓
+Transcoding Workers:
+→ 1080p (500 MB)
+→ 720p  (200 MB)
+→ 480p  (80 MB)
+→ 360p  (50 MB)
+→ Thumbnail generate
+    ↓
+CDN তে push করো
+    ↓
+Vendor notify: "Video ready!" ✅</code></pre>
+
+    <h2>HLS Adaptive Streaming</h2>
+    <pre data-label="hls"><code>Video → 2-10 second chunks
+
+Play করলে:
+→ প্রথম chunk লোড → play শুরু ✅
+→ Background এ পরের chunks load
+
+Internet speed detect:
+Fast  → 1080p chunks ✅
+Slow  → 720p → 480p (auto switch)
+Fast  → আবার 1080p ✅
+
+<span class="c-green">Buffer নেই! Smooth experience! ✅</span></code></pre>
+
+    <h2>Resume Watching</h2>
+    <pre data-label="resume"><code>প্রতি 5 sec এ save:
+Redis: SET "watch:user_123:video_456" "225"
+
+Next time:
+GET "watch:user_123:video_456" → 225
+Video 225 second (3:45) থেকে start ✅</code></pre>
+  </div>
+
+  <!-- Chapter 15 -->
+  <div class="section" id="ch15">
+    <div class="section-title">Ch.15 — <span>Cloud Storage</span></div>
+    <p class="section-subtitle">File upload, sync, share, version history। Vendor files manage করো।</p>
+
+    <h2>Deduplication</h2>
+    <pre data-label="dedup"><code>Vendor A → "nike_logo.png" upload
+Vendor B → Same "nike_logo.png" upload
+
+Content Hash:
+File → MD5/SHA256 → "abc123"
+
+Hash already আছে?
+→ <span class="c-green">New copy বানানো দরকার নেই!</span>
+→ Same S3 file point করো
+
+Storage saved:
+2 MB × 5,000 vendor = 10 GB
+Dedup → শুধু 2 MB ✅
+= <span class="c-green">9.998 GB saved! 🔥</span></code></pre>
+
+    <h2>Metadata vs Content</h2>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title"><div class="card-icon icon-blue">📋</div>Metadata (MySQL)</div>
+        <pre><code>id, name, size, type
+hash, owner_id, folder_id
+created_at, s3_key
+
+<span class="c-green">Search fast ✅</span></code></pre>
+      </div>
+      <div class="card">
+        <div class="card-title"><div class="card-icon icon-green">📦</div>Content (S3)</div>
+        <pre><code>Actual file binary
+Key = hash value
+Cheap + Scalable ✅
+
+<span class="c-green">DB এ binary রাখা expensive ✅</span></code></pre>
+      </div>
+    </div>
+
+    <h2>Security</h2>
+    <pre data-label="security"><code>Virus Scan: Upload → Auto scan → Malicious → Delete + Alert
+Encryption: S3 তে encrypted, download এ decrypt
+Pre-signed URL: 15 minutes valid, expire = আর access নেই ✅
+
+Login Notify:
+New IP → "নতুন device থেকে login!
+          IP: 103.x.x.x, Bangladesh, Dhaka
+          আপনি না হলে password change করুন!" ✅</code></pre>
+  </div>
+
+  <!-- MVE Full Design -->
+  <div class="section" id="mve">
+    <div class="section-title">🏗️ MVE <span>Full System Design</span></div>
+    <p class="section-subtitle">Real project। Real numbers। সব Chapter apply করা।</p>
+
+    <div class="alert alert-blue">
+      <strong>📊 MVE Overview</strong>
+      3 user types: Admin, Vendor, Customer | Core: Product + Category + Attribute | 10K users now, 20K in 1 year
+    </div>
+
+    <h2>Estimation</h2>
+    <pre data-label="estimation"><code>Users:
+Total = 10,000 | DAU = 1,000 | Peak active = 200
+
+Traffic:
+Peak RPS  = (200 × 5) / 60 = <span class="c-yellow">~17 req/sec</span>
+Read RPS  = 17 × 0.9 = <span class="c-green">15.3 req/sec</span>
+Write RPS = 17 × 0.1 = <span class="c-green">1.7 req/sec</span>
+
+Storage:
+Products  = 50,000 × 1.5 MB = <span class="c-yellow">~73 GB</span>
+Orders    = 50/day × 3 KB = 150 KB/day = <span class="c-green">~53 MB/year</span>
+
+Server:
+Laravel capacity = 500 req/sec
+Our peak = 17 req/sec → <span class="c-green">2 server যথেষ্ট ✅</span></code></pre>
+
+    <h2>Full Architecture</h2>
+    <pre data-label="architecture"><code>Customer / Vendor / Admin
+           ↓
+   <span class="c-accent">Cloudflare CDN</span> (Images, JS, CSS, Static)
+           ↓
+   <span class="c-accent">Load Balancer</span> (Nginx)
+           ↓
+    ┌──────┴──────┐
+    ▼             ▼
+ <span class="c-green">Server 1</span>     <span class="c-green">Server 2</span>
+ Laravel      Laravel
+    └──────┬──────┘
+           ↓
+    ┌──────┴────────────────┐
+    ▼                       ▼
+ <span class="c-yellow">Redis Cache</span>          <span class="c-purple">Queue (Laravel)</span>
+ + Session                  ↓
+                        <span class="c-purple">Workers</span>
+                   (Email, SMS, Invoice)
+           ↓
+    ┌──────────────────────────────┐
+    │          DB Layer            │
+    │  <span class="c-green">Primary DB</span> → <span class="c-yellow">Replica DB</span>      │
+    │  (Write)      (Read)         │
+    └──────────────────────────────┘</code></pre>
+
+    <h2>Deep Dive 1 — Product Variant</h2>
+    <pre data-label="variant"><code>Nike Air Max:
+Size  = 40, 41, 42, 43
+Color = Red, White, Black
+Total = 4 × 3 = 12 variants
+
+DB:
+products → attributes → attribute_values
+                ↓
+        product_variants (sku, price, stock)
+                ↓
+        variant_attribute_values (mapping)
+
+Stock Race Condition Fix:
+→ lockForUpdate() দিয়ে row lock নাও
+→ Atomic check + update ✅</code></pre>
+
+    <h2>Deep Dive 2 — Order Place</h2>
+    <pre data-label="order-flow"><code>BEGIN TRANSACTION:
+  1. Stock check (lockForUpdate) ← Race condition fix
+  2. Stock কমাও
+  3. Order create করো
+  4. Payment Gateway
+
+  All success → COMMIT ✅
+  Any fail    → ROLLBACK ✅ (সব undo)
+END TRANSACTION
+     ↓
+Queue: Vendor notify (idempotent ID prevent duplicate)
+       Customer notify
+       Invoice generate
+       Email / SMS</code></pre>
+
+    <h2>Deep Dive 3 — Search</h2>
+    <pre data-label="search"><code>LIKE '%nike%' → Full table scan → <span class="c-red">500ms 😱</span>
+
+Fix:
+1. Full-text Index → <span class="c-green">5ms ✅</span>
+2. Redis Cache ("search:nike:page1" TTL 10min)
+3. Compound Index (category_id, price, status)
+
+Flow:
+"nike" → Autocomplete (Trie + Redis)
+       → Cache check → Hit? 1ms ✅
+       → Miss? Full-text search → Cache → Return</code></pre>
+
+    <h2>Scale Roadmap</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Stage</th><th>Users</th><th>Actions</th></tr></thead>
+        <tbody>
+          <tr><td><span class="c-green">Now ✅</span></td><td>0 - 10K</td><td>2 server, Redis cache, Full-text index, Queue</td></tr>
+          <tr><td><span class="c-yellow">Soon</span></td><td>10K - 20K</td><td>Read Replica, Optimize all queries, CDN images</td></tr>
+          <tr><td><span class="c-accent">Later</span></td><td>20K - 100K</td><td>Load Balancer + more servers, Redis Session</td></tr>
+          <tr><td><span class="c-purple">Future</span></td><td>100K+</td><td>Elasticsearch, Microservices চিন্তা করো</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="alert alert-green">
+      <strong>🎉 তুমি Alex Xu Vol.1 শেষ করেছো!</strong>
+      Estimation, Design Framework, Rate Limiter, Consistent Hashing, CAP Theorem, Snowflake ID, URL Shortener, Web Crawler, Notification, Feed, Chat, Autocomplete, Video, Storage — সব শিখেছো। MVE দিয়ে apply করেছো। এটা অনেক বড় achievement।
+    </div>
+  </div>
+
+</main>
+
+<script>
+function showSection(id) {
+  // Hide all sections
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  // Show target
+  const target = document.getElementById(id);
+  if (target) target.classList.add('active');
+
+  // Update nav
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  event.target.classList.add('active');
+
+  // Scroll to top
+  document.getElementById('main').scrollTo(0, 0);
+  window.scrollTo(0, 0);
+
+  // Close mobile sidebar
+  document.getElementById('sidebar').classList.remove('open');
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+}
+
+// Keyboard navigation
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    document.getElementById('sidebar').classList.remove('open');
+  }
+});
+</script>
+</body>
+</html>
